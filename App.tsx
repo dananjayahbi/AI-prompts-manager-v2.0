@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import SideNav from './components/SideNav';
 import PromptEditor from './components/PromptEditor';
+import CommandPalette from './components/CommandPalette';
+import KeyboardShortcutsHelp from './components/KeyboardShortcutsHelp';
 import { Prompt } from './types';
 import Toast from './components/Toast';
 import { GoogleGenerativeAI } from '@google/generative-ai';
@@ -19,6 +21,9 @@ const App: React.FC = () => {
   const [lastSaveTime, setLastSaveTime] = useState<Date | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isRefining, setIsRefining] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isShortcutsHelpOpen, setIsShortcutsHelpOpen] = useState(false);
+  const [searchFocusTrigger, setSearchFocusTrigger] = useState(0);
 
   const promptsRef = useRef(prompts);
   const dirtyPromptIdsRef = useRef(dirtyPromptIds);
@@ -140,6 +145,119 @@ const App: React.FC = () => {
     }
   }, []);
 
+  const handleToggleFavorite = useCallback(async (promptId: string) => {
+    const prompt = promptsRef.current.find(p => p.id === promptId);
+    if (prompt) {
+      const newValue = !prompt.isFavorite;
+      await handleUpdatePrompt(promptId, { isFavorite: newValue });
+      showToast(newValue ? 'Added to favorites' : 'Removed from favorites', 'success');
+    }
+  }, [handleUpdatePrompt, showToast]);
+
+  const handleSelectPrompt = useCallback(async (promptId: string) => {
+    setActivePromptId(promptId);
+    // Update last used time
+    await handleUpdatePrompt(promptId, { lastUsedAt: new Date().toISOString() });
+  }, [handleUpdatePrompt]);
+
+  const handleDuplicatePrompt = useCallback(async () => {
+    if (!activePromptId) {
+      showToast('No prompt selected to duplicate', 'error');
+      return;
+    }
+
+    const promptToDuplicate = promptsRef.current.find(p => p.id === activePromptId);
+    if (!promptToDuplicate) return;
+
+    const newPrompt: Prompt = {
+      ...promptToDuplicate,
+      id: `prompt_${Date.now()}`,
+      title: `${promptToDuplicate.title} (Copy)`,
+      createdAt: new Date().toISOString(),
+      lastUsedAt: undefined,
+    };
+
+    await db.addPrompt(newPrompt);
+    setPrompts(prev => [newPrompt, ...prev]);
+    setActivePromptId(newPrompt.id);
+    setDirtyPromptIds(prev => new Set(prev).add(newPrompt.id));
+    showToast('Prompt duplicated', 'success');
+  }, [activePromptId, showToast]);
+
+  // Keyboard shortcuts handler
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if typing in input/textarea (except for specific shortcuts)
+      const target = e.target as HTMLElement;
+      const isInputField = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
+
+      // Command Palette - Ctrl+K
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen(true);
+        return;
+      }
+
+      // Help - ?
+      if (e.key === '?' && !isInputField) {
+        e.preventDefault();
+        setIsShortcutsHelpOpen(true);
+        return;
+      }
+
+      // Close modals - Escape
+      if (e.key === 'Escape') {
+        setIsCommandPaletteOpen(false);
+        setIsShortcutsHelpOpen(false);
+        return;
+      }
+
+      // New Prompt - Ctrl+N
+      if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+        e.preventDefault();
+        handleAddPrompt();
+        return;
+      }
+
+      // Save All - Ctrl+S
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        handleSaveAll();
+        return;
+      }
+
+      // Focus Search - Ctrl+F
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault();
+        setSearchFocusTrigger(prev => prev + 1);
+        return;
+      }
+
+      // Duplicate - Ctrl+D
+      if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+        e.preventDefault();
+        handleDuplicatePrompt();
+        return;
+      }
+
+      // Quick switch - Ctrl+1-9
+      if ((e.ctrlKey || e.metaKey) && e.key >= '1' && e.key <= '9') {
+        e.preventDefault();
+        const index = parseInt(e.key) - 1;
+        const sorted = [...promptsRef.current].sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+        if (sorted[index]) {
+          handleSelectPrompt(sorted[index].id);
+        }
+        return;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleAddPrompt, handleSaveAll, handleDuplicatePrompt, handleSelectPrompt]);
+
   const handleDeletePrompt = useCallback(async (id: string) => {
     // Delete from database
     await db.deletePrompt(id);
@@ -223,8 +341,10 @@ const App: React.FC = () => {
         <SideNav
           prompts={prompts}
           activePromptId={activePromptId}
-          onSelectPrompt={setActivePromptId}
+          onSelectPrompt={handleSelectPrompt}
           onAddPrompt={handleAddPrompt}
+          onToggleFavorite={handleToggleFavorite}
+          searchFocusTrigger={searchFocusTrigger}
         />
         <main className="flex-1 flex flex-col bg-white dark:bg-gray-800">
           <PromptEditor
@@ -242,11 +362,38 @@ const App: React.FC = () => {
           />
         </main>
       </div>
+      
+      {/* Command Palette */}
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        prompts={prompts}
+        onSelectPrompt={handleSelectPrompt}
+        onAddPrompt={handleAddPrompt}
+        onSaveAll={handleSaveAll}
+      />
+
+      {/* Keyboard Shortcuts Help */}
+      <KeyboardShortcutsHelp
+        isOpen={isShortcutsHelpOpen}
+        onClose={() => setIsShortcutsHelpOpen(false)}
+      />
+
+      {/* Toasts */}
       <div className="absolute top-0 right-0 p-4 space-y-2 overflow-hidden w-full max-w-xs">
         {toasts.map(toast => (
           <Toast key={toast.id} message={toast.message} type={toast.type} />
         ))}
       </div>
+
+      {/* Help Button */}
+      <button
+        onClick={() => setIsShortcutsHelpOpen(true)}
+        className="fixed bottom-4 right-4 w-12 h-12 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors flex items-center justify-center text-xl font-bold z-40"
+        title="Keyboard Shortcuts (Press ?)"
+      >
+        ?
+      </button>
     </>
   );
 };
