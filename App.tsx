@@ -4,6 +4,7 @@ import PromptEditor from './components/PromptEditor';
 import { Prompt } from './types';
 import Toast from './components/Toast';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { db } from './utils/database';
 
 interface ToastMessage {
   id: number;
@@ -38,21 +39,34 @@ const App: React.FC = () => {
   useEffect(() => {
     const loadPrompts = async () => {
       try {
-        const storedPrompts = localStorage.getItem('ai-prompt-manager-prompts');
-        if (storedPrompts) {
-          const parsedPrompts = JSON.parse(storedPrompts);
-          setPrompts(parsedPrompts);
-          if (parsedPrompts.length > 0) {
-            // Set active prompt to the most recent one on load
-            const sorted = [...parsedPrompts].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-            setActivePromptId(sorted[0].id);
-          }
+        // Initialize database
+        await db.init();
+        
+        // Migrate from localStorage if needed
+        await db.migrateFromLocalStorage();
+        
+        // Load prompts from database
+        const loadedPrompts = await db.getAllPrompts();
+        
+        if (loadedPrompts.length > 0) {
+          setPrompts(loadedPrompts);
+          // Set active prompt to the most recent one
+          const sorted = [...loadedPrompts].sort((a, b) => 
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+          setActivePromptId(sorted[0].id);
         } else {
+          // Load initial data from JSON if database is empty
           const response = await fetch('./data/prompts.json');
           if (!response.ok) throw new Error('Failed to fetch initial prompts');
           const initialPrompts = await response.json();
+          
+          // Save to database
+          for (const prompt of initialPrompts) {
+            await db.addPrompt(prompt);
+          }
+          
           setPrompts(initialPrompts);
-          localStorage.setItem('ai-prompt-manager-prompts', JSON.stringify(initialPrompts));
           if (initialPrompts.length > 0) setActivePromptId(initialPrompts[0].id);
         }
       } catch (error) {
@@ -64,8 +78,14 @@ const App: React.FC = () => {
     loadPrompts();
   }, [showToast]);
   
-  const savePromptsToStorage = useCallback((newPrompts: Prompt[]) => {
+  const savePromptsToStorage = useCallback(async (newPrompts: Prompt[]) => {
     try {
+      // Save all prompts to database
+      for (const prompt of newPrompts) {
+        await db.updatePrompt(prompt);
+      }
+      
+      // Keep localStorage as backup
       localStorage.setItem('ai-prompt-manager-prompts', JSON.stringify(newPrompts));
     } catch (error) {
       console.error("Failed to save prompts:", error);
@@ -73,17 +93,17 @@ const App: React.FC = () => {
     }
   }, [showToast]);
 
-  const handleSaveAll = useCallback(() => {
-    savePromptsToStorage(promptsRef.current);
+  const handleSaveAll = useCallback(async () => {
+    await savePromptsToStorage(promptsRef.current);
     setDirtyPromptIds(new Set());
     setLastSaveTime(new Date());
     showToast('All changes saved!', 'success');
   }, [savePromptsToStorage, showToast]);
 
   useEffect(() => {
-    const interval = setInterval(() => {
+    const interval = setInterval(async () => {
       if (dirtyPromptIdsRef.current.size > 0) {
-        savePromptsToStorage(promptsRef.current);
+        await savePromptsToStorage(promptsRef.current);
         setDirtyPromptIds(new Set());
         setLastSaveTime(new Date());
         showToast('Changes auto-saved', 'info');
@@ -92,24 +112,38 @@ const App: React.FC = () => {
     return () => clearInterval(interval);
   }, [savePromptsToStorage, showToast]);
 
-  const handleAddPrompt = useCallback(() => {
+  const handleAddPrompt = useCallback(async () => {
     const newPrompt: Prompt = {
       id: `prompt_${Date.now()}`,
       title: 'Untitled Prompt',
       content: '',
       createdAt: new Date().toISOString(),
+      tags: [],
+      isFavorite: false,
+      usageCount: 0,
     };
+    
+    await db.addPrompt(newPrompt);
     setPrompts(prev => [newPrompt, ...prev]);
     setActivePromptId(newPrompt.id);
     setDirtyPromptIds(prev => new Set(prev).add(newPrompt.id));
   }, []);
 
-  const handleUpdatePrompt = useCallback((promptId: string, newValues: Partial<Omit<Prompt, 'id' | 'createdAt'>>) => {
+  const handleUpdatePrompt = useCallback(async (promptId: string, newValues: Partial<Omit<Prompt, 'id' | 'createdAt'>>) => {
     setPrompts(prompts => prompts.map(p => (p.id === promptId ? { ...p, ...newValues } : p)));
     setDirtyPromptIds(prev => new Set(prev).add(promptId));
+    
+    // Update in database
+    const prompt = promptsRef.current.find(p => p.id === promptId);
+    if (prompt) {
+      await db.updatePrompt({ ...prompt, ...newValues });
+    }
   }, []);
 
-  const handleDeletePrompt = useCallback((id: string) => {
+  const handleDeletePrompt = useCallback(async (id: string) => {
+    // Delete from database
+    await db.deletePrompt(id);
+    
     setPrompts(prevPrompts => {
         const updatedPrompts = prevPrompts.filter(p => p.id !== id);
         savePromptsToStorage(updatedPrompts);

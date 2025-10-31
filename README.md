@@ -8,6 +8,28 @@ This contains everything you need to run your app locally.
 
 View your app in AI Studio: https://ai.studio/apps/drive/1i_50gYldoih1U-9acTHSZGKrelZJQVro
 
+## Database
+
+This app uses **IndexedDB** for data storage:
+- Built-in browser database (no external files)
+- Automatic migration from localStorage on first run
+- Works seamlessly in Electron
+- Supports tags, favorites, search, and usage tracking
+
+### Viewing the Database
+
+**Browser DevTools:**
+1. Open DevTools (F12)
+2. Go to Application tab > IndexedDB
+3. Expand `AIPromptManagerDB` > `prompts`
+
+**Export/Backup:**
+```javascript
+// In browser console:
+const backup = await db.backupToJSON();
+console.log(backup); // Copy and save
+```
+
 ## Run Locally
 
 **Prerequisites:**  Node.js
