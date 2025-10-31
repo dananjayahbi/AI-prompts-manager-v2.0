@@ -4,7 +4,6 @@ import { PlusIcon } from './icons/PlusIcon';
 import { BrainIcon } from './icons/BrainIcon';
 import { SearchIcon } from './icons/SearchIcon';
 import { StarIcon } from './icons/StarIcon';
-import { FilterIcon } from './icons/FilterIcon';
 
 interface SideNavProps {
   prompts: Prompt[];
@@ -15,7 +14,7 @@ interface SideNavProps {
   searchFocusTrigger?: number;
 }
 
-type FilterType = 'all' | 'favorites' | 'today' | 'week' | 'month';
+type FilterType = 'all' | 'favorites' | 'today';
 
 const SideNav: React.FC<SideNavProps> = ({
   prompts,
@@ -60,20 +59,6 @@ const SideNav: React.FC<SideNavProps> = ({
         filtered = filtered.filter(p => {
           const created = new Date(p.createdAt);
           return created.toDateString() === now.toDateString();
-        });
-        break;
-      case 'week':
-        filtered = filtered.filter(p => {
-          const created = new Date(p.createdAt);
-          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-          return created >= weekAgo;
-        });
-        break;
-      case 'month':
-        filtered = filtered.filter(p => {
-          const created = new Date(p.createdAt);
-          const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-          return created >= monthAgo;
         });
         break;
     }
@@ -127,12 +112,8 @@ const SideNav: React.FC<SideNavProps> = ({
 
       {/* Filter Buttons */}
       <div className="px-4 pb-3">
-        <div className="flex items-center gap-1 mb-2 text-xs">
-          <FilterIcon />
-          <span className="text-gray-600 dark:text-gray-400 font-medium">Filter:</span>
-        </div>
         <div className="flex flex-wrap gap-1.5">
-          {(['all', 'favorites', 'today', 'week', 'month'] as FilterType[]).map((filter) => (
+          {(['all', 'favorites', 'today'] as FilterType[]).map((filter) => (
             <button
               key={filter}
               onClick={() => setSelectedFilter(filter)}
@@ -168,6 +149,13 @@ const SideNav: React.FC<SideNavProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-2">
+                    {/* Color Dot */}
+                    {prompt.color && (
+                      <div
+                        className="w-3 h-3 rounded-full flex-shrink-0 border border-gray-300 dark:border-gray-600"
+                        style={{ backgroundColor: prompt.color }}
+                      />
+                    )}
                     <p className="font-semibold truncate flex-1">{prompt.title || 'Untitled Prompt'}</p>
                     {prompt.isFavorite && (
                       <StarIcon filled />

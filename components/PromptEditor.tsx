@@ -26,6 +26,19 @@ const PromptEditor: React.FC<PromptEditorProps> = ({
 }) => {
   const staticCommand = "python /e/My_GitHub_Repos/flow/flow.py";
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showColorPicker, setShowColorPicker] = useState(false);
+
+  const colors = [
+    { name: 'Red', value: '#EF4444' },
+    { name: 'Orange', value: '#F97316' },
+    { name: 'Yellow', value: '#EAB308' },
+    { name: 'Green', value: '#10B981' },
+    { name: 'Blue', value: '#3B82F6' },
+    { name: 'Indigo', value: '#6366F1' },
+    { name: 'Purple', value: '#A855F7' },
+    { name: 'Pink', value: '#EC4899' },
+    { name: 'Gray', value: '#6B7280' },
+  ];
   
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if(prompt) onUpdate(prompt.id, { title: e.target.value });
@@ -51,6 +64,22 @@ const PromptEditor: React.FC<PromptEditorProps> = ({
     }
   };
 
+  const handleColorSelect = (color: string) => {
+    if (prompt) {
+      onUpdate(prompt.id, { color });
+      setShowColorPicker(false);
+      showToast('Color updated', 'success');
+    }
+  };
+
+  const handleRemoveColor = () => {
+    if (prompt) {
+      onUpdate(prompt.id, { color: undefined });
+      setShowColorPicker(false);
+      showToast('Color removed', 'success');
+    }
+  };
+
   if (!prompt) {
     return (
       <div className="flex-1 flex items-center justify-center text-gray-500 dark:text-gray-400">
@@ -63,14 +92,58 @@ const PromptEditor: React.FC<PromptEditorProps> = ({
     <div className="flex-1 flex flex-col p-6 overflow-hidden">
       <header className="flex-shrink-0 mb-4 pb-4 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-start justify-between">
-          <div>
-            <input
-              type="text"
-              value={prompt.title || ''}
-              onChange={handleTitleChange}
-              placeholder="Prompt Title"
-              className="text-3xl font-bold bg-transparent focus:outline-none w-full text-gray-900 dark:text-white mb-2"
-            />
+          <div className="flex-1">
+            <div className="flex items-center gap-3 mb-2">
+              {/* Color Indicator and Picker */}
+              <div className="relative">
+                <button
+                  onClick={() => setShowColorPicker(!showColorPicker)}
+                  className="w-8 h-8 rounded-full border-2 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500 transition-colors flex items-center justify-center"
+                  style={{ backgroundColor: prompt.color || '#E5E7EB' }}
+                  title="Change prompt color"
+                >
+                  {!prompt.color && (
+                    <span className="text-xs text-gray-500">🎨</span>
+                  )}
+                </button>
+
+                {/* Color Picker Dropdown */}
+                {showColorPicker && (
+                  <div className="absolute top-10 left-0 z-10 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 p-3 w-48">
+                    <h4 className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      Choose Color
+                    </h4>
+                    <div className="grid grid-cols-3 gap-2">
+                      {colors.map((color) => (
+                        <button
+                          key={color.value}
+                          onClick={() => handleColorSelect(color.value)}
+                          className="w-12 h-12 rounded-full border-2 border-gray-200 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-400 transition-all hover:scale-110"
+                          style={{ backgroundColor: color.value }}
+                          title={color.name}
+                        />
+                      ))}
+                    </div>
+                    {prompt.color && (
+                      <button
+                        onClick={handleRemoveColor}
+                        className="mt-2 w-full px-2 py-1 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                      >
+                        Remove Color
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <input
+                type="text"
+                value={prompt.title || ''}
+                onChange={handleTitleChange}
+                placeholder="Prompt Title"
+                className="flex-1 text-3xl font-bold bg-transparent focus:outline-none text-gray-900 dark:text-white"
+              />
+            </div>
 
              <div className="flex items-center text-sm text-gray-500 dark:text-gray-400 gap-4">
                <div className="flex items-center gap-1.5">

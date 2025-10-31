@@ -190,8 +190,9 @@ const App: React.FC = () => {
       const isInputField = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
 
       // Command Palette - Ctrl+K
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
+        e.stopPropagation();
         setIsCommandPaletteOpen(true);
         return;
       }
@@ -211,29 +212,33 @@ const App: React.FC = () => {
       }
 
       // New Prompt - Ctrl+N
-      if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'n' || e.key === 'N')) {
         e.preventDefault();
+        e.stopPropagation();
         handleAddPrompt();
         return;
       }
 
       // Save All - Ctrl+S
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
         e.preventDefault();
+        e.stopPropagation();
         handleSaveAll();
         return;
       }
 
       // Focus Search - Ctrl+F
-      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault();
+        e.stopPropagation();
         setSearchFocusTrigger(prev => prev + 1);
         return;
       }
 
       // Duplicate - Ctrl+D
-      if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) {
         e.preventDefault();
+        e.stopPropagation();
         handleDuplicatePrompt();
         return;
       }

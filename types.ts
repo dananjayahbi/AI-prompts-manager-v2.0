@@ -10,6 +10,7 @@ export interface Prompt {
   usageCount?: number;
   lastUsedAt?: string;
   folderId?: string;
+  color?: string;
 }
 
 export interface PromptFolder {
