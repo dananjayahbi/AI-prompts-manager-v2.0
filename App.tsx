@@ -156,9 +156,7 @@ const App: React.FC = () => {
 
   const handleSelectPrompt = useCallback(async (promptId: string) => {
     setActivePromptId(promptId);
-    // Update last used time
-    await handleUpdatePrompt(promptId, { lastUsedAt: new Date().toISOString() });
-  }, [handleUpdatePrompt]);
+  }, []);
 
   const handleDuplicatePrompt = useCallback(async () => {
     if (!activePromptId) {

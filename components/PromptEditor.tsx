@@ -5,7 +5,7 @@ import { SaveIcon } from './icons/SaveIcon';
 import { TrashIcon } from './icons/TrashIcon';
 import { ClockIcon } from './icons/ClockIcon';
 import { SparklesIcon } from './icons/SparklesIcon';
-import { TagIcon } from './icons/TagIcon';
+import ConfirmModal from './ConfirmModal';
 
 interface PromptEditorProps {
   prompt: Prompt | null;
@@ -25,7 +25,7 @@ const PromptEditor: React.FC<PromptEditorProps> = ({
     draftCount, unsavedCount, lastSaveTime, showToast
 }) => {
   const staticCommand = "python /e/My_GitHub_Repos/flow/flow.py";
-  const [newTag, setNewTag] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if(prompt) onUpdate(prompt.id, { title: e.target.value });
@@ -41,35 +41,13 @@ const PromptEditor: React.FC<PromptEditorProps> = ({
   };
 
   const handleDelete = () => {
-    if (prompt && window.confirm(`Are you sure you want to delete "${prompt.title}"?`)) {
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = () => {
+    if (prompt) {
       onDelete(prompt.id);
-    }
-  };
-
-  const handleAddTag = () => {
-    if (!prompt || !newTag.trim()) return;
-    
-    const tags = prompt.tags || [];
-    const tag = newTag.trim().toLowerCase();
-    
-    if (!tags.includes(tag)) {
-      onUpdate(prompt.id, { tags: [...tags, tag] });
-      showToast('Tag added', 'success');
-    }
-    setNewTag('');
-  };
-
-  const handleRemoveTag = (tagToRemove: string) => {
-    if (!prompt) return;
-    const tags = prompt.tags || [];
-    onUpdate(prompt.id, { tags: tags.filter(t => t !== tagToRemove) });
-    showToast('Tag removed', 'success');
-  };
-
-  const handleTagKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleAddTag();
+      setShowDeleteModal(false);
     }
   };
 
@@ -93,46 +71,6 @@ const PromptEditor: React.FC<PromptEditorProps> = ({
               placeholder="Prompt Title"
               className="text-3xl font-bold bg-transparent focus:outline-none w-full text-gray-900 dark:text-white mb-2"
             />
-            
-            {/* Tags Section */}
-            <div className="flex items-center gap-2 mb-2">
-              <div className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
-                <TagIcon />
-                <span>Tags:</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 items-center">
-                {(prompt.tags || []).map((tag) => (
-                  <span
-                    key={tag}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-md bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
-                  >
-                    {tag}
-                    <button
-                      onClick={() => handleRemoveTag(tag)}
-                      className="hover:text-blue-600 dark:hover:text-blue-200"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-                <div className="flex items-center gap-1">
-                  <input
-                    type="text"
-                    value={newTag}
-                    onChange={(e) => setNewTag(e.target.value)}
-                    onKeyPress={handleTagKeyPress}
-                    placeholder="Add tag..."
-                    className="text-xs px-2 py-0.5 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white dark:bg-gray-800 w-24"
-                  />
-                  <button
-                    onClick={handleAddTag}
-                    className="text-xs px-2 py-0.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            </div>
 
              <div className="flex items-center text-sm text-gray-500 dark:text-gray-400 gap-4">
                <div className="flex items-center gap-1.5">
@@ -197,6 +135,18 @@ const PromptEditor: React.FC<PromptEditorProps> = ({
           className="w-full h-full p-4 text-base bg-transparent resize-none focus:outline-none rounded-lg text-gray-800 dark:text-gray-300 leading-relaxed border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-indigo-500"
         />
       </div>
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmModal
+        isOpen={showDeleteModal}
+        title="Delete Prompt"
+        message={`Are you sure you want to delete "${prompt.title}"? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        type="danger"
+        onConfirm={confirmDelete}
+        onCancel={() => setShowDeleteModal(false)}
+      />
     </div>
   );
 };

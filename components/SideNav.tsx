@@ -5,7 +5,6 @@ import { BrainIcon } from './icons/BrainIcon';
 import { SearchIcon } from './icons/SearchIcon';
 import { StarIcon } from './icons/StarIcon';
 import { FilterIcon } from './icons/FilterIcon';
-import { TagIcon } from './icons/TagIcon';
 
 interface SideNavProps {
   prompts: Prompt[];
@@ -28,7 +27,6 @@ const SideNav: React.FC<SideNavProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<FilterType>('all');
-  const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
   // Focus search input when trigger changes
@@ -39,13 +37,6 @@ const SideNav: React.FC<SideNavProps> = ({
     }
   }, [searchFocusTrigger]);
 
-  // Extract all unique tags
-  const allTags = useMemo(() => {
-    const tags = new Set<string>();
-    prompts.forEach(p => p.tags?.forEach(tag => tags.add(tag)));
-    return Array.from(tags).sort();
-  }, [prompts]);
-
   // Filter and sort prompts
   const filteredPrompts = useMemo(() => {
     let filtered = [...prompts];
@@ -55,14 +46,8 @@ const SideNav: React.FC<SideNavProps> = ({
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(p => 
         p.title.toLowerCase().includes(query) || 
-        p.content.toLowerCase().includes(query) ||
-        p.tags?.some(tag => tag.toLowerCase().includes(query))
+        p.content.toLowerCase().includes(query)
       );
-    }
-
-    // Tag filter
-    if (selectedTag) {
-      filtered = filtered.filter(p => p.tags?.includes(selectedTag));
     }
 
     // Date filter
@@ -93,25 +78,14 @@ const SideNav: React.FC<SideNavProps> = ({
         break;
     }
 
-    // Sort: favorites first, then by last used, then by created date
+    // Sort: favorites first, then by created date
     return filtered.sort((a, b) => {
       if (a.isFavorite && !b.isFavorite) return -1;
       if (!a.isFavorite && b.isFavorite) return 1;
       
-      const aLastUsed = a.lastUsedAt ? new Date(a.lastUsedAt).getTime() : 0;
-      const bLastUsed = b.lastUsedAt ? new Date(b.lastUsedAt).getTime() : 0;
-      if (aLastUsed !== bLastUsed) return bLastUsed - aLastUsed;
-      
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [prompts, searchQuery, selectedFilter, selectedTag]);
-
-  const recentlyUsed = useMemo(() => {
-    return [...prompts]
-      .filter(p => p.lastUsedAt)
-      .sort((a, b) => new Date(b.lastUsedAt!).getTime() - new Date(a.lastUsedAt!).getTime())
-      .slice(0, 5);
-  }, [prompts]);
+  }, [prompts, searchQuery, selectedFilter]);
 
   return (
     <aside className="w-80 bg-gray-50 dark:bg-gray-900/50 border-r border-gray-200 dark:border-gray-700/50 flex flex-col">
@@ -174,65 +148,6 @@ const SideNav: React.FC<SideNavProps> = ({
         </div>
       </div>
 
-      {/* Tags */}
-      {allTags.length > 0 && (
-        <div className="px-4 pb-3">
-          <div className="flex items-center gap-1 mb-2 text-xs">
-            <TagIcon />
-            <span className="text-gray-600 dark:text-gray-400 font-medium">Tags:</span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              onClick={() => setSelectedTag(null)}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                !selectedTag
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-              }`}
-            >
-              All
-            </button>
-            {allTags.map((tag) => (
-              <button
-                key={tag}
-                onClick={() => setSelectedTag(tag)}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                  selectedTag === tag
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-                }`}
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Recently Used Section */}
-      {recentlyUsed.length > 0 && selectedFilter === 'all' && !searchQuery && (
-        <div className="px-4 pb-3 border-b border-gray-200 dark:border-gray-700/50">
-          <h3 className="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-2">Recently Used</h3>
-          <ul className="space-y-1">
-            {recentlyUsed.map((prompt) => (
-              <li key={`recent-${prompt.id}`}>
-                <button
-                  onClick={() => onSelectPrompt(prompt.id)}
-                  className={`w-full text-left px-2 py-1.5 rounded-md text-xs transition-colors flex items-center gap-2 ${
-                    activePromptId === prompt.id
-                      ? 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300'
-                      : 'text-gray-600 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
-                  }`}
-                >
-                  {prompt.isFavorite && <StarIcon filled />}
-                  <span className="truncate flex-1">{prompt.title || 'Untitled Prompt'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       {/* Prompts List */}
       <nav className="flex-1 overflow-y-auto px-4 pb-4">
         <div className="flex items-center justify-between mb-2">
@@ -258,21 +173,6 @@ const SideNav: React.FC<SideNavProps> = ({
                       <StarIcon filled />
                     )}
                   </div>
-                  {prompt.tags && prompt.tags.length > 0 && (
-                    <div className="flex gap-1 mt-1">
-                      {prompt.tags.slice(0, 2).map((tag) => (
-                        <span
-                          key={tag}
-                          className="text-xs px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                      {prompt.tags.length > 2 && (
-                        <span className="text-xs text-gray-500">+{prompt.tags.length - 2}</span>
-                      )}
-                    </div>
-                  )}
                 </button>
                 <button
                   onClick={(e) => {
