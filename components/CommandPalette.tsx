@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useEffect, useRef } from 'react';
-import { Prompt } from '../types';
+import { Prompt } from '@/types';
 import { SearchIcon } from './icons/SearchIcon';
 
 interface CommandPaletteProps {
@@ -98,11 +100,11 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   return (
     <div
-      className="fixed inset-0 bg-black/50 flex items-start justify-center pt-20 z-50"
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start justify-center pt-20 z-50 p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-gray-800 rounded-lg shadow-2xl w-full max-w-2xl max-h-96 overflow-hidden"
+        className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl max-h-[32rem] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 p-4 border-b border-gray-200 dark:border-gray-700">
@@ -117,14 +119,15 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
             }}
             onKeyDown={handleKeyDown}
             placeholder="Type a command or search prompts..."
-            className="flex-1 text-lg bg-transparent focus:outline-none text-gray-900 dark:text-white"
+            className="flex-1 text-lg bg-transparent focus:outline-none text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
           />
-          <kbd className="px-2 py-1 text-xs bg-gray-200 dark:bg-gray-700 rounded">ESC</kbd>
+          <kbd className="px-2 py-1 text-xs bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded font-mono">ESC</kbd>
         </div>
-        <div className="overflow-y-auto max-h-80">
+        <div className="overflow-y-auto max-h-96">
           {filteredCommands.length === 0 ? (
-            <div className="p-4 text-center text-gray-500 dark:text-gray-400">
-              No results found
+            <div className="p-8 text-center text-gray-500 dark:text-gray-400">
+              <div className="text-4xl mb-2">🔍</div>
+              <p>No results found</p>
             </div>
           ) : (
             <ul>
@@ -136,10 +139,10 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                     className={`w-full text-left px-4 py-3 flex items-center gap-3 transition-colors ${
                       index === selectedIndex
                         ? 'bg-blue-100 dark:bg-blue-500/20'
-                        : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                        : 'hover:bg-gray-100 dark:hover:bg-gray-700/50'
                     }`}
                   >
-                    <span className="text-2xl">{cmd.icon}</span>
+                    <span className="text-2xl shrink-0">{cmd.icon}</span>
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-gray-900 dark:text-white truncate">
                         {cmd.title}
@@ -151,7 +154,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                       )}
                     </div>
                     {index === selectedIndex && (
-                      <kbd className="px-2 py-1 text-xs bg-gray-200 dark:bg-gray-700 rounded">
+                      <kbd className="shrink-0 px-2 py-1 text-xs bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded font-mono">
                         ⏎
                       </kbd>
                     )}

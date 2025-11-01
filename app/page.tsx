@@ -1,12 +1,14 @@
+'use client';
+
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import SideNav from './components/SideNav';
-import PromptEditor from './components/PromptEditor';
-import CommandPalette from './components/CommandPalette';
-import KeyboardShortcutsHelp from './components/KeyboardShortcutsHelp';
-import { Prompt } from './types';
-import Toast from './components/Toast';
+import SideNav from '@/components/SideNav';
+import PromptEditor from '@/components/PromptEditor';
+import CommandPalette from '@/components/CommandPalette';
+import KeyboardShortcutsHelp from '@/components/KeyboardShortcutsHelp';
+import { Prompt } from '@/types';
+import Toast from '@/components/Toast';
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { db } from './utils/database';
+import { db } from '@/lib/database';
 
 interface ToastMessage {
   id: number;
@@ -14,7 +16,7 @@ interface ToastMessage {
   type: 'success' | 'error' | 'info';
 }
 
-const App: React.FC = () => {
+export default function Home() {
   const [prompts, setPrompts] = useState<Prompt[]>([]);
   const [activePromptId, setActivePromptId] = useState<string | null>(null);
   const [dirtyPromptIds, setDirtyPromptIds] = useState<Set<string>>(new Set());
@@ -62,7 +64,7 @@ const App: React.FC = () => {
           setActivePromptId(sorted[0].id);
         } else {
           // Load initial data from JSON if database is empty
-          const response = await fetch('./data/prompts.json');
+          const response = await fetch('/data/prompts.json');
           if (!response.ok) throw new Error('Failed to fetch initial prompts');
           const initialPrompts = await response.json();
           
@@ -91,7 +93,9 @@ const App: React.FC = () => {
       }
       
       // Keep localStorage as backup
-      localStorage.setItem('ai-prompt-manager-prompts', JSON.stringify(newPrompts));
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('ai-prompt-manager-prompts', JSON.stringify(newPrompts));
+      }
     } catch (error) {
       console.error("Failed to save prompts:", error);
       showToast('Failed to save prompts.', 'error');
@@ -297,9 +301,9 @@ const App: React.FC = () => {
         return;
     }
 
-    const apiKey = process.env.API_KEY;
+    const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
     if (!apiKey || apiKey === 'your_api_key_here') {
-        showToast('Please set your GEMINI_API_KEY in .env.local file', 'error');
+        showToast('Please set your NEXT_PUBLIC_GEMINI_API_KEY in .env.local file', 'error');
         return;
     }
 
@@ -308,8 +312,7 @@ const App: React.FC = () => {
 
     try {
         const genAI = new GoogleGenerativeAI(apiKey);
-        // Try gemini-1.5-flash first (free tier friendly), fallback to pro if needed
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
+        const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' });
         const fullPrompt = `You are an expert in crafting effective AI prompts. Your task is to refine the following user-provided prompt to make it clearer, more concise, and optimized for generating high-quality code. Do not add any conversational fluff or explanations, just return the refined prompt text.\n\nOriginal Prompt:\n---\n${promptToRefine.content}`;
         
         const result = await model.generateContent(fullPrompt);
@@ -339,8 +342,10 @@ const App: React.FC = () => {
   const activePrompt = prompts.find(p => p.id === activePromptId) || null;
 
   return (
-    <>
-      <div className="flex h-screen font-sans text-gray-800 dark:text-gray-200">
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-gray-100 dark:bg-gray-900">
+      {/* Main Application Container */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Sidebar - Fixed Width */}
         <SideNav
           prompts={prompts}
           activePromptId={activePromptId}
@@ -349,7 +354,9 @@ const App: React.FC = () => {
           onToggleFavorite={handleToggleFavorite}
           searchFocusTrigger={searchFocusTrigger}
         />
-        <main className="flex-1 flex flex-col bg-white dark:bg-gray-800">
+        
+        {/* Main Content Area - Flexible */}
+        <main className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-gray-800">
           <PromptEditor
             key={activePrompt?.id || 'empty'}
             prompt={activePrompt}
@@ -366,39 +373,47 @@ const App: React.FC = () => {
         </main>
       </div>
       
-      {/* Command Palette */}
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-        prompts={prompts}
-        onSelectPrompt={handleSelectPrompt}
-        onAddPrompt={handleAddPrompt}
-        onSaveAll={handleSaveAll}
-      />
+      {/* Overlays and Modals */}
+      {isCommandPaletteOpen && (
+        <CommandPalette
+          isOpen={isCommandPaletteOpen}
+          onClose={() => setIsCommandPaletteOpen(false)}
+          prompts={prompts}
+          onSelectPrompt={handleSelectPrompt}
+          onAddPrompt={handleAddPrompt}
+          onSaveAll={handleSaveAll}
+        />
+      )}
 
-      {/* Keyboard Shortcuts Help */}
-      <KeyboardShortcutsHelp
-        isOpen={isShortcutsHelpOpen}
-        onClose={() => setIsShortcutsHelpOpen(false)}
-      />
+      {isShortcutsHelpOpen && (
+        <KeyboardShortcutsHelp
+          isOpen={isShortcutsHelpOpen}
+          onClose={() => setIsShortcutsHelpOpen(false)}
+        />
+      )}
 
-      {/* Toasts */}
-      <div className="absolute top-0 right-0 p-4 space-y-2 overflow-hidden w-full max-w-xs">
-        {toasts.map(toast => (
-          <Toast key={toast.id} message={toast.message} type={toast.type} />
-        ))}
-      </div>
+      {/* Toast Notifications - Top Right */}
+      {toasts.length > 0 && (
+        <div className="fixed top-4 right-4 z-[60] pointer-events-none">
+          <div className="flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)]">
+            {toasts.map(toast => (
+              <div key={toast.id} className="pointer-events-auto animate-in slide-in-from-right duration-300">
+                <Toast message={toast.message} type={toast.type} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
-      {/* Help Button */}
+      {/* Help Button - Bottom Right */}
       <button
         onClick={() => setIsShortcutsHelpOpen(true)}
-        className="fixed bottom-4 right-4 w-12 h-12 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors flex items-center justify-center text-xl font-bold z-40"
+        className="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-xl hover:shadow-2xl hover:bg-blue-700 hover:scale-110 active:scale-95 focus:outline-none focus:ring-4 focus:ring-blue-500/50 transition-all duration-200 flex items-center justify-center text-xl font-bold z-40"
         title="Keyboard Shortcuts (Press ?)"
+        aria-label="Show keyboard shortcuts"
       >
         ?
       </button>
-    </>
+    </div>
   );
-};
-
-export default App;
+}

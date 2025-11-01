@@ -1,11 +1,14 @@
+'use client';
+
 import React, { useState } from 'react';
-import { Prompt } from '../types';
+import { Prompt } from '@/types';
 import { CopyIcon } from './icons/CopyIcon';
 import { SaveIcon } from './icons/SaveIcon';
 import { TrashIcon } from './icons/TrashIcon';
 import { ClockIcon } from './icons/ClockIcon';
 import { SparklesIcon } from './icons/SparklesIcon';
 import ConfirmModal from './ConfirmModal';
+import ColorPicker from './ColorPicker';
 
 interface PromptEditorProps {
   prompt: Prompt | null;
@@ -27,18 +30,6 @@ const PromptEditor: React.FC<PromptEditorProps> = ({
   const staticCommand = "python /e/My_GitHub_Repos/flow/flow.py";
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showColorPicker, setShowColorPicker] = useState(false);
-
-  const colors = [
-    { name: 'Red', value: '#EF4444' },
-    { name: 'Orange', value: '#F97316' },
-    { name: 'Yellow', value: '#EAB308' },
-    { name: 'Green', value: '#10B981' },
-    { name: 'Blue', value: '#3B82F6' },
-    { name: 'Indigo', value: '#6366F1' },
-    { name: 'Purple', value: '#A855F7' },
-    { name: 'Pink', value: '#EC4899' },
-    { name: 'Gray', value: '#6B7280' },
-  ];
   
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if(prompt) onUpdate(prompt.id, { title: e.target.value });
@@ -82,131 +73,144 @@ const PromptEditor: React.FC<PromptEditorProps> = ({
 
   if (!prompt) {
     return (
-      <div className="flex-1 flex items-center justify-center text-gray-500 dark:text-gray-400">
-        <p>Select a prompt from the list or create a new one.</p>
+      <div className="h-full w-full flex items-center justify-center p-8 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900">
+        <div className="text-center max-w-md">
+          <div className="mb-6 text-7xl animate-bounce">📝</div>
+          <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-3">
+            No Prompt Selected
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400 text-lg">
+            Select a prompt from the sidebar or create a new one to get started.
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col p-6 overflow-hidden">
-      <header className="flex-shrink-0 mb-4 pb-4 border-b border-gray-200 dark:border-gray-700">
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-              {/* Color Indicator and Picker */}
-              <div className="relative">
+    <div className="h-full w-full flex flex-col overflow-hidden">
+      {/* Header Section - Fixed */}
+      <div className="shrink-0 px-6 pt-6 pb-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+        <div className="flex items-start justify-between gap-4">
+          {/* Title and Metadata */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-3 mb-3">
+              {/* Color Picker */}
+              <div className="relative shrink-0">
                 <button
                   onClick={() => setShowColorPicker(!showColorPicker)}
-                  className="w-8 h-8 rounded-full border-2 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500 transition-colors flex items-center justify-center"
+                  className="w-10 h-10 rounded-full border-2 border-gray-300 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-400 hover:scale-110 transition-all flex items-center justify-center shadow-sm"
                   style={{ backgroundColor: prompt.color || '#E5E7EB' }}
                   title="Change prompt color"
                 >
                   {!prompt.color && (
-                    <span className="text-xs text-gray-500">🎨</span>
+                    <span className="text-sm">🎨</span>
                   )}
                 </button>
 
-                {/* Color Picker Dropdown */}
+                {/* Color Picker Component */}
                 {showColorPicker && (
-                  <div className="absolute top-10 left-0 z-10 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 p-3 w-48">
-                    <h4 className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                      Choose Color
-                    </h4>
-                    <div className="grid grid-cols-3 gap-2">
-                      {colors.map((color) => (
-                        <button
-                          key={color.value}
-                          onClick={() => handleColorSelect(color.value)}
-                          className="w-12 h-12 rounded-full border-2 border-gray-200 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-400 transition-all hover:scale-110"
-                          style={{ backgroundColor: color.value }}
-                          title={color.name}
-                        />
-                      ))}
-                    </div>
-                    {prompt.color && (
-                      <button
-                        onClick={handleRemoveColor}
-                        className="mt-2 w-full px-2 py-1 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
-                      >
-                        Remove Color
-                      </button>
-                    )}
-                  </div>
+                  <ColorPicker
+                    currentColor={prompt.color}
+                    onColorSelect={handleColorSelect}
+                    onRemoveColor={handleRemoveColor}
+                    onClose={() => setShowColorPicker(false)}
+                  />
                 )}
               </div>
 
+              {/* Title Input */}
               <input
                 type="text"
                 value={prompt.title || ''}
                 onChange={handleTitleChange}
                 placeholder="Prompt Title"
-                className="flex-1 text-3xl font-bold bg-transparent focus:outline-none text-gray-900 dark:text-white"
+                className="flex-1 text-3xl font-bold bg-transparent focus:outline-none text-gray-900 dark:text-white min-w-0 placeholder-gray-400 dark:placeholder-gray-600"
               />
             </div>
 
-             <div className="flex items-center text-sm text-gray-500 dark:text-gray-400 gap-4">
-               <div className="flex items-center gap-1.5">
+            {/* Metadata Row */}
+            <div className="flex items-center flex-wrap text-sm text-gray-500 dark:text-gray-400 gap-4">
+              <div className="flex items-center gap-2">
                 <ClockIcon />
-                <span>Last auto-save: {lastSaveTime ? lastSaveTime.toLocaleTimeString() : 'N/A'}</span>
-               </div>
-               <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full dark:bg-blue-900 dark:text-blue-300">{draftCount} drafts</span>
-               {unsavedCount > 0 && <span className="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded-full dark:bg-yellow-900 dark:text-yellow-300">Unsaved changes</span>}
+                <span className="text-xs">
+                  Auto-save: <span className="font-medium">{lastSaveTime ? lastSaveTime.toLocaleTimeString() : 'Never'}</span>
+                </span>
+              </div>
+              <span className="px-2.5 py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded-full dark:bg-blue-900/30 dark:text-blue-300">
+                {draftCount} draft{draftCount !== 1 ? 's' : ''}
+              </span>
+              {unsavedCount > 0 && (
+                <span className="px-2.5 py-1 bg-yellow-100 text-yellow-800 text-xs font-semibold rounded-full dark:bg-yellow-900/30 dark:text-yellow-300 animate-pulse">
+                  {unsavedCount} unsaved
+                </span>
+              )}
             </div>
           </div>
+
+          {/* Save Button */}
           <button
             onClick={onSaveAll}
-            className="px-4 py-2 text-sm flex items-center gap-2 font-medium text-blue-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-blue-300 dark:hover:bg-gray-600 dark:focus:ring-offset-gray-800 transition-colors"
-            >
+            className="shrink-0 px-5 py-2.5 text-sm flex items-center gap-2 font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 hover:shadow-lg active:scale-95 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-gray-800 transition-all shadow-md"
+          >
             <SaveIcon />
             Save All
           </button>
         </div>
-      </header>
-      
-      <div className="my-4 p-3 bg-gray-100 dark:bg-gray-900/50 rounded-lg flex items-center justify-between">
-        <code className="text-sm text-gray-700 dark:text-gray-300">{staticCommand}</code>
+      </div>
+
+      {/* Command Display - Fixed */}
+      <div className="shrink-0 mx-6 mt-4 p-4 bg-gradient-to-r from-gray-100 to-gray-50 dark:from-gray-900/50 dark:to-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3 shadow-sm">
+        <code className="text-sm text-gray-700 dark:text-gray-300 flex-1 overflow-x-auto whitespace-nowrap font-mono">
+          {staticCommand}
+        </code>
         <button
-            onClick={() => handleCopy(staticCommand, 'Command copied!')}
-            className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors"
-            title="Copy command"
+          onClick={() => handleCopy(staticCommand, 'Command copied!')}
+          className="shrink-0 p-2.5 text-gray-600 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-gray-700 rounded-lg transition-all hover:scale-110 active:scale-95"
+          title="Copy command"
         >
-            <CopyIcon />
+          <CopyIcon />
         </button>
       </div>
 
-      <div className="relative flex-1 flex flex-col">
-        <div className="flex-shrink-0 flex items-center gap-2 mb-2">
-            <button
-                onClick={() => onRefine(prompt.id)}
-                disabled={isRefining}
-                className="px-3 py-1.5 text-sm flex items-center gap-2 font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800 transition-colors disabled:bg-indigo-400 disabled:cursor-not-allowed"
-                title="Refine with AI"
-            >
-                <SparklesIcon />
-                {isRefining ? 'Refining...' : 'Refine with AI'}
-            </button>
-            <button
-                onClick={() => handleCopy(prompt.content || '', 'Prompt copied!')}
-                className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-                title="Copy prompt"
-            >
-                <CopyIcon />
-            </button>
-             <button
-                onClick={handleDelete}
-                className="p-2 text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-100 dark:hover:bg-red-500/20 rounded-lg transition-colors"
-                title="Delete prompt"
-            >
-                <TrashIcon />
-            </button>
+      {/* Editor Area - Scrollable */}
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-6 pb-6">
+        {/* Action Buttons - Fixed */}
+        <div className="shrink-0 flex items-center gap-2 my-4">
+          <button
+            onClick={() => onRefine(prompt.id)}
+            disabled={isRefining}
+            className="px-4 py-2 text-sm flex items-center gap-2 font-semibold text-white bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg hover:from-indigo-700 hover:to-purple-700 hover:shadow-lg active:scale-95 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+            title="Refine with AI"
+          >
+            <SparklesIcon />
+            {isRefining ? 'Refining...' : 'Refine with AI'}
+          </button>
+          <button
+            onClick={() => handleCopy(prompt.content || '', 'Prompt copied!')}
+            className="p-2.5 text-gray-600 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-all hover:scale-110 active:scale-95"
+            title="Copy prompt content"
+          >
+            <CopyIcon />
+          </button>
+          <button
+            onClick={handleDelete}
+            className="p-2.5 text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all hover:scale-110 active:scale-95"
+            title="Delete prompt"
+          >
+            <TrashIcon />
+          </button>
         </div>
-        <textarea
-          value={prompt.content || ''}
-          onChange={handleContentChange}
-          placeholder="Write your prompt here..."
-          className="w-full h-full p-4 text-base bg-transparent resize-none focus:outline-none rounded-lg text-gray-800 dark:text-gray-300 leading-relaxed border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-indigo-500"
-        />
+
+        {/* Text Editor - Flexible & Scrollable */}
+        <div className="flex-1 min-h-0 relative">
+          <textarea
+            value={prompt.content || ''}
+            onChange={handleContentChange}
+            placeholder="Write your prompt here...&#10;&#10;💡 Tip: Use Ctrl+Enter to save quickly"
+            className="absolute inset-0 w-full h-full p-5 text-base bg-white dark:bg-gray-900/30 resize-none focus:outline-none rounded-xl text-gray-800 dark:text-gray-300 leading-relaxed border-2 border-gray-200 dark:border-gray-700 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/20 overflow-y-auto transition-all placeholder-gray-400 dark:placeholder-gray-600 shadow-inner"
+          />
+        </div>
       </div>
 
       {/* Delete Confirmation Modal */}

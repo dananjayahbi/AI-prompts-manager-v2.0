@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useMemo } from 'react';
-import { Prompt } from '../types';
+import { Prompt } from '@/types';
 import { PlusIcon } from './icons/PlusIcon';
 import { BrainIcon } from './icons/BrainIcon';
 import { SearchIcon } from './icons/SearchIcon';
@@ -73,28 +75,28 @@ const SideNav: React.FC<SideNavProps> = ({
   }, [prompts, searchQuery, selectedFilter]);
 
   return (
-    <aside className="w-80 bg-gray-50 dark:bg-gray-900/50 border-r border-gray-200 dark:border-gray-700/50 flex flex-col">
-      {/* Header */}
-      <div className="p-4 flex items-center gap-3 border-b border-gray-200 dark:border-gray-700/50">
-        <div className="bg-blue-600 p-2 rounded-lg">
+    <aside className="w-80 shrink-0 bg-gray-50 dark:bg-gray-900/50 border-r border-gray-200 dark:border-gray-700/50 flex flex-col overflow-hidden">
+      {/* Header - Fixed */}
+      <div className="shrink-0 p-4 flex items-center gap-3 border-b border-gray-200 dark:border-gray-700/50 bg-gray-50 dark:bg-gray-900/50">
+        <div className="bg-blue-600 p-2 rounded-lg shrink-0">
           <BrainIcon />
         </div>
-        <h1 className="text-xl font-bold text-gray-900 dark:text-white">Multi Draft Prompts</h1>
+        <h1 className="text-xl font-bold text-gray-900 dark:text-white truncate">Multi Draft Prompts</h1>
       </div>
 
-      {/* New Prompt Button */}
-      <div className="p-4">
+      {/* New Prompt Button - Fixed */}
+      <div className="shrink-0 p-4 bg-gray-50 dark:bg-gray-900/50">
         <button
           onClick={onAddPrompt}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-gray-800 transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 active:scale-95 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-gray-900 transition-all shadow-sm hover:shadow-md"
         >
           <PlusIcon />
           Add New Prompt
         </button>
       </div>
 
-      {/* Search Bar */}
-      <div className="px-4 pb-3">
+      {/* Search Bar - Fixed */}
+      <div className="shrink-0 px-4 pb-3 bg-gray-50 dark:bg-gray-900/50">
         <div className="relative">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
             <SearchIcon />
@@ -105,21 +107,21 @@ const SideNav: React.FC<SideNavProps> = ({
             placeholder="Search prompts..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+            className="w-full pl-10 pr-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 transition-all"
           />
         </div>
       </div>
 
-      {/* Filter Buttons */}
-      <div className="px-4 pb-3">
-        <div className="flex flex-wrap gap-1.5">
+      {/* Filter Buttons - Fixed */}
+      <div className="shrink-0 px-4 pb-3 bg-gray-50 dark:bg-gray-900/50">
+        <div className="flex flex-wrap gap-2">
           {(['all', 'favorites', 'today'] as FilterType[]).map((filter) => (
             <button
               key={filter}
               onClick={() => setSelectedFilter(filter)}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
                 selectedFilter === filter
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-blue-600 text-white shadow-sm'
                   : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
               }`}
             >
@@ -129,58 +131,69 @@ const SideNav: React.FC<SideNavProps> = ({
         </div>
       </div>
 
-      {/* Prompts List */}
-      <nav className="flex-1 overflow-y-auto px-4 pb-4">
-        <div className="flex items-center justify-between mb-2">
-          <h3 className="text-xs font-semibold text-gray-600 dark:text-gray-400">
+      {/* Prompts List - Scrollable */}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 bg-gray-50 dark:bg-gray-900/50">
+        <div className="sticky top-0 bg-gray-50 dark:bg-gray-900/50 py-2 mb-2 z-10">
+          <h3 className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wide">
             All Prompts ({filteredPrompts.length})
           </h3>
         </div>
-        <ul className="space-y-1">
-          {filteredPrompts.map((prompt) => (
-            <li key={prompt.id}>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => onSelectPrompt(prompt.id)}
-                  className={`flex-1 text-left px-3 py-2 rounded-md text-sm transition-colors ${
-                    activePromptId === prompt.id
-                      ? 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300'
-                      : 'text-gray-600 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    {/* Color Dot */}
-                    {prompt.color && (
-                      <div
-                        className="w-3 h-3 rounded-full flex-shrink-0 border border-gray-300 dark:border-gray-600"
-                        style={{ backgroundColor: prompt.color }}
-                      />
-                    )}
-                    <p className="font-semibold truncate flex-1">{prompt.title || 'Untitled Prompt'}</p>
-                    {prompt.isFavorite && (
-                      <StarIcon filled />
-                    )}
-                  </div>
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleFavorite(prompt.id);
-                  }}
-                  className={`p-1.5 rounded-md transition-colors ${
-                    prompt.isFavorite
-                      ? 'text-yellow-500 hover:text-yellow-600'
-                      : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-                  }`}
-                  title={prompt.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-                >
-                  <StarIcon filled={prompt.isFavorite} />
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </nav>
+        {filteredPrompts.length === 0 ? (
+          <div className="text-center py-12 text-gray-500 dark:text-gray-400">
+            <div className="text-4xl mb-3">📝</div>
+            <p className="text-sm">No prompts found</p>
+          </div>
+        ) : (
+          <ul className="space-y-1.5">
+            {filteredPrompts.map((prompt) => (
+              <li key={prompt.id}>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => onSelectPrompt(prompt.id)}
+                    className={`flex-1 text-left px-3 py-2.5 rounded-lg text-sm transition-all min-w-0 group ${
+                      activePromptId === prompt.id
+                        ? 'bg-blue-100 text-blue-900 dark:bg-blue-500/20 dark:text-blue-200 shadow-sm'
+                        : 'text-gray-700 hover:bg-gray-200/70 dark:text-gray-300 dark:hover:bg-gray-700/70'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      {/* Color Dot */}
+                      {prompt.color && (
+                        <div
+                          className="w-3 h-3 rounded-full shrink-0 border-2 border-white dark:border-gray-800 shadow-sm"
+                          style={{ backgroundColor: prompt.color }}
+                        />
+                      )}
+                      <p className="font-semibold truncate flex-1 min-w-0">
+                        {prompt.title || 'Untitled Prompt'}
+                      </p>
+                      {prompt.isFavorite && (
+                        <div className="shrink-0 text-yellow-500">
+                          <StarIcon filled />
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleFavorite(prompt.id);
+                    }}
+                    className={`shrink-0 p-2 rounded-lg transition-all hover:scale-110 active:scale-95 ${
+                      prompt.isFavorite
+                        ? 'text-yellow-500 hover:text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-900/20'
+                        : 'text-gray-400 hover:text-yellow-500 hover:bg-gray-200 dark:hover:bg-gray-700'
+                    }`}
+                    title={prompt.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                  >
+                    <StarIcon filled={prompt.isFavorite} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </aside>
   );
 };

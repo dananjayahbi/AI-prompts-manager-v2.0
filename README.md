@@ -1,63 +1,54 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# AI Prompts Manager - Next.js Edition
 
-# Run and deploy your AI Studio app
+A powerful Next.js application for managing and organizing your AI prompts efficiently. This is the Next.js migration of the original React + Vite application, designed to be Electron-ready for standalone desktop deployment.
 
-This contains everything you need to run your app locally.
+## Getting Started
 
-View your app in AI Studio: https://ai.studio/apps/drive/1i_50gYldoih1U-9acTHSZGKrelZJQVro
+First, install dependencies:
 
-## Database
-
-This app uses **IndexedDB** for data storage:
-- Built-in browser database (no external files)
-- Automatic migration from localStorage on first run
-- Works seamlessly in Electron
-- Supports tags, favorites, search, and usage tracking
-
-### Viewing the Database
-
-**Browser DevTools:**
-1. Open DevTools (F12)
-2. Go to Application tab > IndexedDB
-3. Expand `AIPromptManagerDB` > `prompts`
-
-**Export/Backup:**
-```javascript
-// In browser console:
-const backup = await db.backupToJSON();
-console.log(backup); // Copy and save
+```bash
+npm install
 ```
 
-## Run Locally
+Configure environment variables:
+```bash
+cp .env.local.example .env.local
+```
 
-**Prerequisites:**  Node.js
+Edit `.env.local` and add your Gemini API key:
+```
+NEXT_PUBLIC_GEMINI_API_KEY=your_actual_api_key_here
+```
 
+Then, run the development server:
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
+```
 
-2. Set up your Gemini API key:
-   - Copy `.env.example` to `.env.local`:
-     ```bash
-     cp .env.example .env.local
-     ```
-   - Get your API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
-   - Replace `your_api_key_here` in `.env.local` with your actual API key
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-3. Run the app:
-   ```bash
-   npm run dev
-   ```
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-4. Open your browser and navigate to `http://localhost:3000`
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## Troubleshooting
+## Learn More
 
-**"Refine with AI" not working?**
-- **Quota exceeded error**: The free tier has limits. Wait a few minutes and try again, or check your [API quotas](https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/quotas)
-- **Invalid API key**: Make sure your `GEMINI_API_KEY` in `.env.local` is correct
-- **Network error**: Check your internet connection
+To learn more about Next.js, take a look at the following resources:
+
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
